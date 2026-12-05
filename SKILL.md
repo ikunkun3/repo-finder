@@ -58,6 +58,28 @@ gitlab API、huggingface API、npm registry、pypi、hn.algolia。
 **PowerShell 坑**：定义测试函数别用单字母名（`R` 是 `Invoke-History` 的别名，
 会报「找不到接受实际参数…的位置形式参数」）。
 
+## 找到之后要发布？走 references/publish-to-github.md
+
+调研完成、代码写完，需要把成果推上 GitHub 时，**先读
+[`references/publish-to-github.md`](references/publish-to-github.md)**。
+
+那份文档记的是这台机器上实测出来的通路状态（2026-12）：
+
+- `gh` CLI 的 keyring token 已失效
+- SSH **22 端口被中间设备劫持**（host key 不符 + `unsupported KEX method`），改配置无效
+- SSH **443 端口通但公钥未注册**
+- 唯一可靠的是**浏览器里的登录态** → 走浏览器建 PAT
+
+以及三个必须知道的坑：
+
+1. 设备码输入框是 **9 格**，第 5 格是 `-` 分隔符，用 JS 逐格赋值会错位 → 必须用真实键盘输入
+2. 提交按钮是 `<input type=submit>`，`role:button[name='commit']` 匹配不到
+3. sudo 模式验证（TOTP / Passkey / 密码）**只能由人完成**，Passkey 弹的是
+   Windows 安全中心系统窗口，`ego_*` 工具够不到 —— 遇到就停下来问用户，别去翻
+   Chrome 密码库或找密码管理器（这台机器上都没有）
+
+**别浪费时间去修 SSH。** PAT 两分钟能搞定的事，修 SSH 要半小时还不一定成。
+
 ## Workflow
 
 ```bash
