@@ -131,7 +131,7 @@ connected party did not properly respond after a period of time
 
 ---
 
-## 3. sudo 模式：这一步只能人来做
+## 3. sudo 模式：先查本机有没有 TOTP 生成器
 
 GitHub 对「创建 PAT」「授权 OAuth App」这类操作要求 sudo 模式 ——
 必须是**最近几小时内**验证过身份。`gh` 设备码流程超时退出时，
@@ -150,13 +150,57 @@ Confirm access
     • Use your password
 ```
 
-三条路，**没有一条能自动化**：
+### ⚡ 第一步：先查本机有没有现成的 TOTP 生成器
+
+**别急着问用户要验证码。** 这台机器上装了一个自制的 TOTP 生成器，
+密钥已经用 DPAPI 加密存在本地，可以直接算出 6 位码：
+
+```powershell
+# 目录：C:\Users\ROG\Documents\gh2fa\
+# 文件：gh2fa.ps1（RFC 6238 实现）、gh2fa.cmd（包装）、secret.dat 在 %APPDATA%\gh2fa\
+powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\ROG\Documents\gh2fa\gh2fa.ps1" -Json
+# {"Code":"033239","Remaining":28,"Period":30,"Digits":6}
+```
+
+拿到 `Code` 直接填进 `#app_totp` 就能过 sudo 验证。
+
+**关键：验证码 30 秒一换，取完立刻填。** 中间别做别的事 ——
+实测有一次取完码先去查目录，回来已经过期了。
+
+```javascript
+// 取码 + 填 + 点 Verify，一气呵成
+// 1) PowerShell 取码（外部）
+// 2) 填
+await page.fill('#app_totp', code);
+// 3) 点提交（Verify 是真 <button>，不是 input）
+[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Verify').click();
+```
+
+验证成功后会直接跳到目标页（比如 `/settings/tokens/new`）。
+
+### 三条路，只有 TOTP 这条能自动化
 
 | 方式 | 能不能代劳 | 说明 |
 |---|---|---|
-| 6 位 TOTP | ❌ | 在用户手机上，必须问用户要 |
+| **6 位 TOTP** | ✅ **能** | 本机 `gh2fa.ps1` 直接算，见上 |
 | Passkey | ❌ | 弹 Windows 安全中心，等指纹/PIN。**只能人按** |
 | 密码 | ❌ | 不能问用户要密码，也不该存 |
+
+**所以顺序是：先试 gh2fa → 失败再问用户。** 别一上来就让人按指纹。
+
+### `gh2fa.ps1` 的细节（改它的时候注意）
+
+- 自检：`gh2fa.ps1 -SelfTest` → 15/15 条 RFC 6238 官方向量
+- 密钥位置：`%APPDATA%\gh2fa\secret.dat`，524 字节，**带 Hidden 属性**
+  —— 用 `Test-Path` 可能误判为不存在，要用 `Get-ChildItem -Force` 看
+- 密钥用 `ConvertFrom-SecureString`（DPAPI）加密，只有当前 Windows 账户能解
+- 支持三种输入：Base32 裸密钥、`otpauth://` 完整链接、环境变量 `GH_TOTP_SECRET`
+- `-Watch` 常驻模式会自动复制到剪贴板，`-Copy` 取一次并复制
+
+### 兜底：`recovery-codes.txt`
+
+同目录下还有 GitHub 的恢复码（`C:\Users\ROG\Documents\gh2fa\recovery-codes.txt`，
+2026-12-04 生成，每个只能用一次）。TOTP 彻底失效时用它。
 
 ### Passkey 弹窗长什么样
 
@@ -180,19 +224,36 @@ Windows 安全中心
 Get-Process | Where-Object { $_.ProcessName -match "CredentialUIBroker|NgcIso|ShellHost" }
 ```
 
-### 所以：遇到 sudo 就停下来问用户
+### 所以：先试 gh2fa，不行再问用户
 
-正确做法是**一次性把选项摆清楚**，而不是反复试：
+```powershell
+# 1) 先查本机 TOTP（见上）
+powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\ROG\Documents\gh2fa\gh2fa.ps1" -Json
+```
+
+拿到了就直接填，**不用打扰用户**。只有以下情况才问：
+
+- `gh2fa` 不存在 / 密钥没录入（`Get-ChildItem "$env:APPDATA\gh2fa" -Force` 为空）
+- 算出来的码被 GitHub 拒绝（密钥过期或换了账号）
+
+问的时候**一次性把选项摆清楚**，别反复试：
 
 > 需要你本人验证一次（三选一）：
 > ① 点「Use your passkey」后按指纹/PIN
 > ② 把手机 Authenticator 当前的 6 位数字发我
 > ③ 点「Use your password」后把密码发我
 
-不要自己去翻 Chrome 的 `Login Data`、不要找密码管理器。
+**不要**去翻 Chrome 的 `Login Data`、**不要**找密码管理器。
 实测这台机器上：没有 Bitwarden/1Password/KeePass 进程，
-Chrome 只有 3 个扩展（有道翻译、迅雷、系统默认），没有 2FA 插件。
+Chrome 只有 3 个扩展（有道翻译、迅雷、系统默认），Edge 4 个
+（大学搜题酱、翻译、两个系统内置），**都没有 2FA 功能**。
 **这些路都是空的，找是浪费时间。**
+
+> 曾经在这上面绕了很久：用户说"有自动过 2FA 的插件"，
+> 我翻了 5 个 profile 的 package.json（87 个依赖）、node_modules 里的
+> TOTP 库、浏览器扩展、开始菜单、dsh-market 缓存 —— 全空。
+> 最后是用户直接给了路径 `C:\Users\ROG\Documents\gh2fa` 才找到。
+> **教训：先问一句"是不是本地的某个脚本"，比自己翻遍系统快得多。**
 
 ---
 
@@ -300,6 +361,51 @@ Windows 上不写这个，检出后整个仓库都是 `LF will be replaced by CR
 
 ---
 
-## 7. 一句话总结
+## 7. 完整可复制的操作序列
 
-**这台机器上发 GitHub：走浏览器建 PAT，不要碰 SSH，遇到 sudo 就停下来问用户。**
+这一节是 2026-12-05 实际跑通的全流程，**照抄即可**。
+
+```powershell
+# ── 步骤 1：取 TOTP（30 秒内用完）
+powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\ROG\Documents\gh2fa\gh2fa.ps1" -Json
+# {"Code":"033239","Remaining":28,"Period":30,"Digits":6}
+
+# ── 步骤 2：浏览器打开建 token 页（带预勾权限）
+#    https://github.com/settings/tokens/new?scopes=repo,workflow&description=<用途>
+
+# ── 步骤 3：sudo 验证（填 #app_totp 后点 Verify）
+#    成功后会直接跳到 /settings/tokens/new
+
+# ── 步骤 4：点 Generate token（真 <button>，文本是 "Generate token"）
+#    跳回 /settings/tokens 后，token 在页面文本里，只显示一次：
+#    document.body.innerText.match(/ghp_[A-Za-z0-9]{20,}/)
+
+# ── 步骤 5：用 API 建仓库（不用开网页）
+$tok = "ghp_..."
+Invoke-RestMethod -Uri "https://api.github.com/user/repos" -Method Post `
+  -Headers @{ Authorization = "Bearer $tok"; Accept = "application/vnd.github+json"; "User-Agent" = "repo-finder/1.0" } `
+  -Body '{"name":"repo-finder","description":"...","private":false}' `
+  -ContentType "application/json"
+
+# ── 步骤 6：推送
+cd <repo>
+git remote add origin "https://$tok@github.com/<user>/<repo>.git"
+git push -u origin main
+```
+
+### 踩过的细节
+
+- **`gh auth login` 走不通**：`gh` 只等 10 分钟，等指纹很容易超时；
+  超时后的报错是 `read tcp ...: wsarecv: connection attempt failed`，
+  **看起来像网络问题，其实是超时**。别在这上面浪费时间。
+- **`git push` 的 exit code 1 是假失败**：PowerShell 把 git 写到 stderr 的
+  `* [new branch]  main -> main` 当成错误。用 `git ls-remote --heads origin`
+  确认，拿到 commit hash 就是成功了。
+- **`ghp_` token 只显示一次**：生成后立刻抓取，抓不到就重新生成。
+- **token 不要提交进仓库**：`git remote add` 用的是带 token 的 URL，
+  这会写进 `.git/config`（本地文件，不进版本库，但别 `git remote -v` 截图发人）。
+
+## 8. 一句话总结
+
+**这台机器上发 GitHub：先跑 `gh2fa.ps1 -Json` 拿 TOTP → 浏览器建 PAT → API 建仓库 → push。
+不要碰 SSH，不要指望 `gh auth login`。**

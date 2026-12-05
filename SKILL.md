@@ -74,11 +74,13 @@ gitlab API、huggingface API、npm registry、pypi、hn.algolia。
 
 1. 设备码输入框是 **9 格**，第 5 格是 `-` 分隔符，用 JS 逐格赋值会错位 → 必须用真实键盘输入
 2. 提交按钮是 `<input type=submit>`，`role:button[name='commit']` 匹配不到
-3. sudo 模式验证（TOTP / Passkey / 密码）**只能由人完成**，Passkey 弹的是
-   Windows 安全中心系统窗口，`ego_*` 工具够不到 —— 遇到就停下来问用户，别去翻
-   Chrome 密码库或找密码管理器（这台机器上都没有）
+3. **sudo 模式验证先试本机 TOTP**：
+   `C:\Users\ROG\Documents\gh2fa\gh2fa.ps1 -Json` 直接算出 6 位码，
+   密钥已用 DPAPI 加密存在本地，**不用问用户**。只有它失效时才问
+   （Passkey 弹的是 Windows 安全中心系统窗口，`ego_*` 工具够不到）
 
-**别浪费时间去修 SSH。** PAT 两分钟能搞定的事，修 SSH 要半小时还不一定成。
+**别浪费时间去修 SSH，也别指望 `gh auth login`**（只等 10 分钟，等指纹必超时，
+且超时后的报错伪装成网络问题）。走 PAT 两分钟能搞定。
 
 ## Workflow
 
