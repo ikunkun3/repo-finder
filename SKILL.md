@@ -84,10 +84,13 @@ ghx repo create ...     # 需要调 GitHub API 时用它，不要用 gh
 ```
 需要 GitHub 授权
   │
+  ├─ 0. 不知道哪条坏了？        → ghx doctor（或 totp auth）一次看全部
   ├─ 1. 只是 push/pull？        → publish "说明"  或直接 git push
   ├─ 2. 要用 gh CLI？           → ghx <gh 的参数>
   ├─ 3. 网页要过 sudo / 2FA？   → totp --json 取码 → 填 #app_totp → 点 Verify
-  └─ 4. 以上都不行才问用户
+  ├─ 4. 要 clone 私有仓库？     → ghx repo clone owner/repo
+  │                               （别修 SSH：22 端口 host key 被劫持、443 公钥未注册）
+  └─ 5. 以上都不行才问用户
 ```
 
 ### 三个全局命令都在 PATH 里
@@ -95,11 +98,12 @@ ghx repo create ...     # 需要调 GitHub API 时用它，不要用 gh
 | 命令 | 干什么 | 位置 |
 |---|---|---|
 | `publish "msg"` | 提交并推送当前仓库 | `C:\Users\ROG\.dsh\bin\publish.cmd` |
-| `ghx` | 带 token 的 gh | `C:\Users\ROG\.dsh\bin\ghx.cmd` |
-| `totp` | 算 6 位 2FA 码 | `C:\Users\ROG\.dsh\bin\totp.cmd` |
+| `ghx` | 带 token 的 gh + `doctor` / `whoami` 诊断 | `C:\Users\ROG\.dsh\bin\ghx.cmd` |
+| `totp` | 算 6 位 2FA 码 + `auth` 诊断 | `C:\Users\ROG\.dsh\bin\totp.cmd` |
 
-`totp` 和 `ghx` 的完整说明在 `totp-codegen` skill 里
-（`SKILL.md` 的「agent 遇到 GitHub 授权，怎么办」章节）。
+完整的通路表、失效矩阵、token 过期重建流程在
+`totp-codegen` skill 的 [`docs/github-auth.md`](../totp-codegen/docs/github-auth.md)，
+决策树的详细版在该 skill 的 `SKILL.md`。
 
 ### 仍然不要做的事
 
