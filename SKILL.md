@@ -86,6 +86,8 @@ ghx repo create ...     # 需要调 GitHub API 时用它，不要用 gh
   │
   ├─ 0. 不知道哪条坏了？        → ghx doctor（或 totp auth）一次看全部
   ├─ 1. 只是 push/pull？        → publish "说明"  或直接 git push
+  │                               （报 Could not connect / Recv failure 时
+  │                                publish 会自动起 ghpin 代理重试，别管）
   ├─ 2. 要用 gh CLI？           → ghx <gh 的参数>
   ├─ 3. 网页要过 sudo / 2FA？   → totp --json 取码 → 填 #app_totp → 点 Verify
   ├─ 4. 要 clone 私有仓库？     → ghx repo clone owner/repo
