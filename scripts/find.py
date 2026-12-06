@@ -765,17 +765,19 @@ ECOSYSTEM_SUFFIX = re.compile(
 #   quickdrawjs/quickdraw（"an open-source tldraw SDK"）
 # 它们是「基于 X 做的插件/封装/托管版」，不是「另一个 X」。
 ECOSYSTEM_ROLE = re.compile(
-    # 边界用 [^a-z0-9] 而不是 \b：`mcp_excalidraw` / `whiteboard_mcp` 里
-    # mcp 后面跟的是下划线，而 \b 认为 `_` 是词字符，匹配不到 ——
-    # yctimlin/mcp_excalidraw ★2718 就是这么漏过去的。
-    r"(?:^|[^a-z0-9])(plugin|plugins|extension|extensions|addon|add-on|widget|"
+    # 边界用零宽断言 (?<![a-z0-9]) / (?![a-z0-9]) 而不是 \b：
+    #   `mcp_excalidraw` / `whiteboard_mcp` 里 mcp 后面跟的是下划线，
+    #   而 \b 认为 `_` 是词字符，匹配不到 —— yctimlin/mcp_excalidraw ★2718 就是这么漏的。
+    # 也不要用 (?:^|[^a-z0-9])：它会把边界字符（比如 `-`）也吃进 group(0)，
+    #   导致返回 `生态角色:名字含 '-cli'` 而不是 `'cli'`。
+    r"(?<![a-z0-9])(plugin|plugins|extension|extensions|addon|add-on|widget|"
     r"wrapper|bindings?|port|ports|clone|reimplementation|"
     r"template|boilerplate|starter|starter-kit|"
     r"mcp|mcp-server|skill|skills|"
     r"cli|sdk|api-client|client-library|"
     r"for[- ]obsidian|for[- ]vscode|for[- ]jupyter|for[- ]notion|for[- ]slack|"
     r"obsidian|vscode|jupyter|unraid|docker-image|helm-chart|"
-    r"self[- ]hosted|dockerized|deploy)(?:$|[^a-z0-9])", re.I)
+    r"self[- ]hosted|dockerized|deploy)(?![a-z0-9])", re.I)
 
 # 「基于 X」的措辞：描述里出现这些，说明它是 X 的衍生品而不是同类
 DERIVED_FROM = re.compile(

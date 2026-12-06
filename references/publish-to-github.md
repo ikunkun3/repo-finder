@@ -28,8 +28,8 @@
 记录时间：2026-12-05。全部结论来自实测，不是推测。
 
 这份文档解决一个问题：**代码写完了，怎么最快推上去。**
-本机（`rog@IKUNKUN`，账号 `ikunkun3`）在这一步上连续踩了七个坑，
-每次都要重新试错，所以固化下来。
+最初在某台 Windows 机器上连续踩了七个坑，每次都要重新试错，所以固化下来。
+路径示例已泛化，换到别的机器按同样思路对号入座即可。
 
 ---
 
@@ -190,9 +190,8 @@ Confirm access
 密钥已经用 DPAPI 加密存在本地，可以直接算出 6 位码：
 
 ```powershell
-# 目录：C:\Users\ROG\Documents\gh2fa\
-# 文件：gh2fa.ps1（RFC 6238 实现）、gh2fa.cmd（包装）、secret.dat 在 %APPDATA%\gh2fa\
-powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\ROG\Documents\gh2fa\gh2fa.ps1" -Json
+# 旧版脚本（历史）：gh2fa.ps1（RFC 6238 实现）、gh2fa.cmd（包装）、secret.dat 在 %APPDATA%\gh2fa\
+powershell -NoProfile -ExecutionPolicy Bypass -File "<gh2fa 目录>\gh2fa.ps1" -Json
 # {"Code":"033239","Remaining":28,"Period":30,"Digits":6}
 ```
 
@@ -233,8 +232,8 @@ await page.fill('#app_totp', code);
 
 ### 兜底：`recovery-codes.txt`
 
-同目录下还有 GitHub 的恢复码（`C:\Users\ROG\Documents\gh2fa\recovery-codes.txt`，
-2026-12-04 生成，每个只能用一次）。TOTP 彻底失效时用它。
+GitHub 恢复码（开启 2FA 时生成的那 10 个，每个只能用一次）。
+TOTP 彻底失效时用它。
 
 ### Passkey 弹窗长什么样
 
@@ -243,7 +242,7 @@ await page.fill('#app_totp', code);
 ```
 Windows 安全中心
   使用密钥登录
-  ikunkun3
+  <你的用户名>
   github.com 的通行密钥
   正在寻找你...
   [登录选项]  [取消]
@@ -262,7 +261,7 @@ Get-Process | Where-Object { $_.ProcessName -match "CredentialUIBroker|NgcIso|Sh
 
 ```powershell
 # 1) 先查本机 TOTP（见上）
-powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\ROG\Documents\gh2fa\gh2fa.ps1" -Json
+powershell -NoProfile -ExecutionPolicy Bypass -File "<gh2fa 目录>\gh2fa.ps1" -Json
 ```
 
 拿到了就直接填，**不用打扰用户**。只有以下情况才问：
@@ -284,9 +283,9 @@ Chrome 只有 3 个扩展（有道翻译、迅雷、系统默认），Edge 4 个
 **这些路都是空的，找是浪费时间。**
 
 > 曾经在这上面绕了很久：用户说"有自动过 2FA 的插件"，
-> 我翻了 5 个 profile 的 package.json（87 个依赖）、node_modules 里的
+> 翻了 5 个 profile 的 package.json（87 个依赖）、node_modules 里的
 > TOTP 库、浏览器扩展、开始菜单、dsh-market 缓存 —— 全空。
-> 最后是用户直接给了路径 `C:\Users\ROG\Documents\gh2fa` 才找到。
+> 最后是用户直接给了本机 gh2fa 脚本的路径才找到。
 > **教训：先问一句"是不是本地的某个脚本"，比自己翻遍系统快得多。**
 
 ---
@@ -315,8 +314,7 @@ ssh -o ConnectTimeout=20 -p 443 -T git@ssh.github.com
 ```
 
 `known_hosts` 里已有 `[ssh.github.com]:443` 的合法 GitHub 密钥，说明这个端口
-本身是通的，只是 `~/.ssh/id_ed25519`（`rog@IKUNKUN`，
-`SHA256:gW9fMU4v5GKLjiFNGZsE0OtaeAhxpO88TmbPrYgH1O8`）没加到账号。
+本身是通的，只是 `~/.ssh/id_ed25519`（本机 key，具体指纹因机器而异）没加到账号。
 
 **要修的话**：把这个公钥加到 https://github.com/settings/keys，
 然后在 `~/.ssh/config` 里写：

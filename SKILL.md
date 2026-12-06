@@ -99,9 +99,9 @@ ghx repo create ...     # 需要调 GitHub API 时用它，不要用 gh
 
 | 命令 | 干什么 | 位置 |
 |---|---|---|
-| `publish "msg"` | 提交并推送当前仓库 | `C:\Users\ROG\.dsh\bin\publish.cmd` |
-| `ghx` | 带 token 的 gh + `doctor` / `whoami` 诊断 | `C:\Users\ROG\.dsh\bin\ghx.cmd` |
-| `totp` | 算 6 位 2FA 码 + `auth` 诊断 | `C:\Users\ROG\.dsh\bin\totp.cmd` |
+| `publish "msg"` | 提交并推送当前仓库 | `scripts/publish.py`（totp-codegen 仓库） |
+| `ghx` | 带 token 的 gh + `doctor` / `whoami` 诊断 | `scripts/ghx.py`（totp-codegen 仓库） |
+| `totp` | 算 6 位 2FA 码 + `auth` 诊断 | `scripts/totp.py`（totp-codegen 仓库） |
 
 完整的通路表、失效矩阵、token 过期重建流程在
 `totp-codegen` skill 的 [`docs/github-auth.md`](../totp-codegen/docs/github-auth.md)，

@@ -70,6 +70,13 @@ git clone <this-repo> ~/.dsh/skills/repo-finder
 git clone <this-repo> ~/.claude/skills/repo-finder
 ```
 
+或一条命令自动探测并安装：
+
+```bash
+python install.py            # 自动探测 skill 目录并复制
+python install.py --link     # 开发模式：目录联接，改一处生效
+```
+
 也可以直接当命令行工具用，不装 skill 也能跑：
 
 ```bash
