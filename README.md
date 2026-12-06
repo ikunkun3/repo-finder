@@ -142,8 +142,8 @@ totp --json                 # 网页过 sudo / 2FA 时取六位码
 改判据后必跑 —— 防止「修一个漏十个」：
 
 ```bash
-python scripts/bench.py out/whiteboard whiteboard   # 11/11 = 100%
-python scripts/bench.py out/kanban    kanban        #  9/10 =  90%
+python scripts/bench.py --work out/whiteboard --domain whiteboard   # 11/11 = 100%
+python scripts/bench.py --work out/kanban    --domain kanban        #  9/10 =  90%
 ```
 
 输出区分两种失败：
