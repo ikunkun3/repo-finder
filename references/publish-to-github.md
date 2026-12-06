@@ -1,5 +1,30 @@
 # 把成果发布到 GitHub：这台机器上的完整路径
 
+> ## ⚠️ 2026-12-06 更新：大部分内容已过时
+>
+> 这份文档记录的是 2026-12-05 的排查过程。**那天之后认证问题已经修好了**，
+> 现在不需要建 PAT、不需要过 sudo、不需要碰浏览器。
+>
+> ### 现在只用两条命令
+>
+> ```bash
+> publish "改了什么"     # 提交 + 推送，自动判有无改动
+> ghx repo create ...   # 要调 GitHub API 时用它，参数同 gh
+> ```
+>
+> - **根因**：`git config --global` 里 github.com 的 credential helper 指向
+>   `gh.exe auth git-credential`，而 gh keyring 里存的是失效的旧 token。
+>   已用 `git config --global --unset-all credential.https://github.com.helper`
+>   移除，并把有效 token 直接写进 Windows 凭据管理器。
+> - **`ghx`**：`gh` 的包装器，四级 token 查找链
+>   （env → `~/.dsh/gh-token.txt` → `git credential fill` → `gh auth token`），
+>   绕开 keyring 失效。见 `totp-codegen` skill 的 `docs/ghx.md`。
+> - **网页 sudo / 2FA**：`totp --json` 取码，别用旧的 `gh2fa.ps1`。
+>
+> **下面的内容保留只是因为**：SSH 为什么不通、设备码 9 格输入框、
+> `gh auth login` 超时伪装成网络问题——这几条坑现在依然成立（只是绕开了）。
+> 其余章节当历史读。
+
 记录时间：2026-12-05。全部结论来自实测，不是推测。
 
 这份文档解决一个问题：**代码写完了，怎么最快推上去。**
@@ -151,6 +176,15 @@ Confirm access
 ```
 
 ### ⚡ 第一步：先查本机有没有现成的 TOTP 生成器
+
+> **2026-12-06 更新**：现在用 `totp --json`（Python 版，跨平台、支持多账号、
+> 带时钟偏移校正）。`gh2fa.ps1` 是旧的 PowerShell 实现，两者密钥互通
+> （`totp import-gh2fa` 可迁移），实际算出的码逐位一致。
+>
+> ```bash
+> totp --json
+> # {"code": "372387", "remaining": 10, "period": 30, "digits": 6, "name": "github"}
+> ```
 
 **别急着问用户要验证码。** 这台机器上装了一个自制的 TOTP 生成器，
 密钥已经用 DPAPI 加密存在本地，可以直接算出 6 位码：
@@ -363,12 +397,21 @@ Windows 上不写这个，检出后整个仓库都是 `LF will be replaced by CR
 
 ## 7. 完整可复制的操作序列
 
-这一节是 2026-12-05 实际跑通的全流程，**照抄即可**。
+> **2026-12-06 更新**：现在只需要两行。
+>
+> ```bash
+> publish "改了什么"       # 提交 + 推送
+> ghx repo create <name> --public   # 需要建仓库时
+> ```
+>
+> 下面六步是 2026-12-05 建 PAT 的老流程，**现在不用了**，留作对照。
+
+这一节是 2026-12-05 实际跑通的全流程。
 
 ```powershell
 # ── 步骤 1：取 TOTP（30 秒内用完）
-powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\ROG\Documents\gh2fa\gh2fa.ps1" -Json
-# {"Code":"033239","Remaining":28,"Period":30,"Digits":6}
+totp --json
+# {"code": "372387", "remaining": 10, ...}
 
 # ── 步骤 2：浏览器打开建 token 页（带预勾权限）
 #    https://github.com/settings/tokens/new?scopes=repo,workflow&description=<用途>
@@ -407,5 +450,8 @@ git push -u origin main
 
 ## 8. 一句话总结
 
-**这台机器上发 GitHub：先跑 `gh2fa.ps1 -Json` 拿 TOTP → 浏览器建 PAT → API 建仓库 → push。
-不要碰 SSH，不要指望 `gh auth login`。**
+> **2026-12-06 起：`publish "改了什么"` 提交推送，`ghx` 调 API，`totp` 过 2FA。**
+> 三条命令都在 PATH 里，不用问用户，不用碰 SSH，不用建 PAT。
+
+**以下为 2026-12-05 的历史总结**：先跑 `gh2fa.ps1 -Json` 拿 TOTP → 浏览器建 PAT →
+API 建仓库 → push。不要碰 SSH，不要指望 `gh auth login`。

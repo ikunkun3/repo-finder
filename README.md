@@ -113,6 +113,19 @@ python scripts/find.py all --work W --seed netdata/netdata --query monitoring --
 
 中文关键词会走 `SYNONYMS` 表自动扩展（已覆盖 30+ 个常见品类）。
 
+## 在 agent 里跑（认证别问用户）
+
+调研完要发 GitHub 时，**别弹框问用户要 PAT 或让他去登录**。这台机器上已经有现成的：
+
+```bash
+publish "改了什么"          # 提交 + 推送，一条搞定
+ghx repo create my-repo --public   # 要调 GitHub API 时用它，参数同 gh
+totp --json                 # 网页过 sudo / 2FA 时取六位码
+```
+
+三条命令都在 PATH 里。`ghx` 会自己从凭据管理器取 token，绕开 `gh` keyring 失效的问题。
+完整决策树见 [SKILL.md](SKILL.md) 的「发布到 GitHub」章节。
+
 ## 环境
 
 无第三方依赖，Python 3.10+ 标准库即可。

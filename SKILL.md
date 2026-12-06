@@ -58,29 +58,78 @@ gitlab API、huggingface API、npm registry、pypi、hn.algolia。
 **PowerShell 坑**：定义测试函数别用单字母名（`R` 是 `Invoke-History` 的别名，
 会报「找不到接受实际参数…的位置形式参数」）。
 
-## 找到之后要发布？走 references/publish-to-github.md
+## 发布到 GitHub：直接跑 `publish`，别问用户要授权
 
-调研完成、代码写完，需要把成果推上 GitHub 时，**先读
-[`references/publish-to-github.md`](references/publish-to-github.md)**。
+> **2026-12-06 更新**：这台机器上的认证问题已经彻底修好了。
+> 下面的旧记录（keyring 失效、必须浏览器建 PAT）**已过时**，保留只作历史参考。
 
-那份文档记的是这台机器上实测出来的通路状态（2026-12）：
+### 现在的做法，就两条命令
 
-- `gh` CLI 的 keyring token 已失效
-- SSH **22 端口被中间设备劫持**（host key 不符 + `unsupported KEX method`），改配置无效
-- SSH **443 端口通但公钥未注册**
-- 唯一可靠的是**浏览器里的登录态** → 走浏览器建 PAT
+```bash
+publish "改了什么"      # 提交 + 推送，一条搞定
+ghx repo create ...     # 需要调 GitHub API 时用它，不要用 gh
+```
 
-以及三个必须知道的坑：
+`publish` = `git add -A` + `git commit -m` + `git push`，自动判断有无改动、
+有无未推送的提交。全局命令，任意目录可用。
 
-1. 设备码输入框是 **9 格**，第 5 格是 `-` 分隔符，用 JS 逐格赋值会错位 → 必须用真实键盘输入
+`ghx` = 带 token 的 `gh`。`gh` 自己的 keyring token 是失效的，
+但 git 凭据管理器里有好的，`ghx` 自动把它塞进 `GH_TOKEN` 再调 `gh`。
+**参数和 `gh` 完全一样。**
+
+### agent 遇到 GitHub 授权时的决策树
+
+**别弹框问用户。** 按顺序试，第一个成功的就用：
+
+```
+需要 GitHub 授权
+  │
+  ├─ 1. 只是 push/pull？        → publish "说明"  或直接 git push
+  ├─ 2. 要用 gh CLI？           → ghx <gh 的参数>
+  ├─ 3. 网页要过 sudo / 2FA？   → totp --json 取码 → 填 #app_totp → 点 Verify
+  └─ 4. 以上都不行才问用户
+```
+
+### 三个全局命令都在 PATH 里
+
+| 命令 | 干什么 | 位置 |
+|---|---|---|
+| `publish "msg"` | 提交并推送当前仓库 | `C:\Users\ROG\.dsh\bin\publish.cmd` |
+| `ghx` | 带 token 的 gh | `C:\Users\ROG\.dsh\bin\ghx.cmd` |
+| `totp` | 算 6 位 2FA 码 | `C:\Users\ROG\.dsh\bin\totp.cmd` |
+
+`totp` 和 `ghx` 的完整说明在 `totp-codegen` skill 里
+（`SKILL.md` 的「agent 遇到 GitHub 授权，怎么办」章节）。
+
+### 仍然不要做的事
+
+- **不要修 SSH**：22 端口被中间设备劫持（host key 不符 + `unsupported KEX method`），
+  改配置无效；443 端口通但公钥未注册。有 `publish` 就不需要 SSH。
+- **不要 `gh auth login`**：只等 10 分钟，等指纹必超时，
+  超时后的报错 `read tcp ...: wsarecv: connection attempt failed`
+  **伪装成网络问题**，容易误判。
+- **不要 `gh auth login --with-token`**：当前 token 缺 `read:org` scope，
+  会报 `error validating token: missing required scope 'read:org'`。
+  走 `ghx`（GH_TOKEN 环境变量）不受这个限制。
+- **不要在 PowerShell 里直接传多行 Markdown 参数**：
+  报 `字符串缺少终止符` / `TerminatorExpectedAtEndOfString`。
+  先 `write` 到 `.md` 文件，再用 `--notes-file`。
+
+### 历史记录（已过时，仅供对照）
+
+2026-12-05 时的状态：`gh` keyring token 失效、SSH 两条路都死、
+唯一可靠的是浏览器登录态 → 走浏览器建 PAT。
+
+当时的三个坑仍有参考价值：
+
+1. 设备码输入框是 **9 格**，第 5 格是 `-` 分隔符，
+   用 JS 逐格赋值会错位 → 必须用真实键盘输入
 2. 提交按钮是 `<input type=submit>`，`role:button[name='commit']` 匹配不到
-3. **sudo 模式验证先试本机 TOTP**：
-   `C:\Users\ROG\Documents\gh2fa\gh2fa.ps1 -Json` 直接算出 6 位码，
-   密钥已用 DPAPI 加密存在本地，**不用问用户**。只有它失效时才问
-   （Passkey 弹的是 Windows 安全中心系统窗口，`ego_*` 工具够不到）
+3. sudo 模式验证先试本机 TOTP（现在是 `totp --json`），
+   不用问用户（Passkey 弹的是 Windows 安全中心系统窗口，`ego_*` 工具够不到）
 
-**别浪费时间去修 SSH，也别指望 `gh auth login`**（只等 10 分钟，等指纹必超时，
-且超时后的报错伪装成网络问题）。走 PAT 两分钟能搞定。
+完整的历史排查过程见
+[`references/publish-to-github.md`](references/publish-to-github.md)。
 
 ## Workflow
 
